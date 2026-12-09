@@ -2,7 +2,7 @@
 
 Both run after a call ends and read the whole transcript. The disposition
 picks one label; the outcome metadata extracts a structured record. They must
-agree with each other and with the conversation flow.
+agree with each other and with the outcomes the agent’s tools and tasks can produce.
 
 ## Disposition outcomes
 

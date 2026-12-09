@@ -18,6 +18,8 @@ Every run makes real model calls, billed to the key in `.env`.
 
 ```bash
 npm install
+cp example/agent.json example/tools.json .
+cp example/product.json disposition/
 cp .env.example .env         # add your model API key
 npm test                     # all conversations
 npm run test:repeat          # 3 runs each: judge changes by repeats
@@ -28,3 +30,5 @@ npm run view                 # web report
 Keep this repository private: `agent.json` contains the whole prompt. Replace
 names, phone numbers, ID numbers and addresses before saving a real call as a
 test.
+
+The sample uses simulated tools and tasks. Review exported tool schemas, add the direct-answer schema only for a matching deployment, and verify actual speech and call control in an Ingfah test call.

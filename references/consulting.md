@@ -38,7 +38,7 @@ Keep changing business facts in the knowledge base. Keep per-customer values in
 customer context variables. Use Tools for live external data and actions. Use
 the prompt for conversation rules. See `prompt-authoring.md` before drafting.
 
-Start with one agent when one flow covers the task. Recommend several agents
+Start with one agent when its tools and tasks cover the goal. Recommend several agents
 when ownership or instructions differ enough to justify handoff testing.
 Explain the extra transfer paths and receiving-agent context that must be tested.
 

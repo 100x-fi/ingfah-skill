@@ -3,7 +3,7 @@
 A test call in the dashboard (ทดลอง) checks one conversation by hand. An
 automated suite replays dozens of scripted conversations against the real
 model on every prompt edit, and checks each reply in code. It catches what a
-hand test misses: an edit to one state that breaks another, a tool that stops
+hand test misses: an edit that breaks a separate route, a tool that stops
 firing, a rule that holds in one run and fails the next.
 
 **Suggest it to anyone who edits an agent more than once.** It is cheap
@@ -44,11 +44,18 @@ with every assertion confirmed to fail when its behaviour breaks.
 
 ## What the suite does and does not test
 
-It tests the agent's own configuration: identity, task, conversation flow,
-greeting, variables and tools, composed in the platform's order (Identity,
-Task, Conversation States, then the call's data at the end) and run on the
-production model with production-like sampling (temperature 0.5, at most 768
-output tokens).
+It tests the lean revision's greeting, identity, routing prompt, context and
+tool selection. The template enables required tool choice on the initial
+step, and one-trip `answer_directly` where the matching schema is available.
+An exported agent with a populated `ai_instruction_flow` is rejected.
+Use the deployed model and the agent's actual supported settings.
+
+Use per-turn `toolEffects` to simulate a task result, fixed speech, or a
+terminal action. Match `tool` and relevant `arguments`. Supply `result`
+to continue tool routing, `spoken` and `endTurn: true` to simulate a line
+that waits, or `endConversation: true` to end the thread. Use `toolFired`
+to assert the call and its arguments, and `exactTurn` to assert speech,
+model request count, and whether the conversation ended.
 
 It does not reproduce:
 
@@ -60,8 +67,7 @@ It does not reproduce:
   file's text;
 - **the template engine exactly**: the platform renders Jinja with gonja, and
   the suite with nunjucks. Plain `{{customerContext.x}}` and simple `{% if %}`
-  render the same. The traps in `references/prompt-authoring.md` → "Where the
-  engine differs from Python Jinja" may not.
+  render the same. Check rendered values in a dashboard trial.
 
 So a green suite is strong evidence, and a test call in ทดลอง is still the last
 check before publishing.
@@ -78,7 +84,7 @@ repository**: `agent.json` holds their whole prompt.
    broken setup is not mistaken for a broken prompt:
    ```bash
    cp example/agent.json example/tools.json . && cp example/product.json disposition/
-   npm test                   # 8 conversations, should all pass
+   npm test                   # 4 lean conversation examples
    npm run test:disposition   # 4 calls, should all pass
    ```
    Then replace `agent.json`, `tools.json` and `disposition/product.json` with
@@ -98,7 +104,11 @@ repository**: `agent.json` holds their whole prompt.
    ```
    `build-tools.js` turns them into the function schemas the model is offered
    and leaves out phrase listeners such as `end_call_keyword`. It warns when a
-   bound function was not exported.
+   bound function was not exported. For tools with typed arguments, supply
+   their exact function schemas in `reviewed-tool-schemas.json` as an array
+   in the same format as `example/tools.json`. Include `answer_directly`
+   there when the deployment provides it. Verify generated schemas and the
+   provider settings against the target before running.
 6. **For disposition tests**, export the team (`client_products:read`):
    ```bash
    python3 scripts/ingfah_api.py GET /client/products/{id} --output <suite>/disposition/product.json
@@ -200,11 +210,11 @@ Cover these for every agent, and drop one only for a stated reason:
 **The call's own paths**
 - the happy path, start to close;
 - the customer is busy or not the right person, and each other way the call
-  ends — every terminal state, closing politely on a recognised phrase;
+  ends — each terminal tool and its closing line;
 - the first reply to the greeting: the agent must not greet or introduce
   itself again, and a first-turn "ไม่ได้ค่ะ" should be confirmed once, since it
   is often a misheard "ได้ค่ะ";
-- every transition in the flow at least once, and every rejection path;
+- each required tool route, missing data and rejection path;
 - repeated ฮัลโหล / silence, and an answering machine or voicemail greeting;
 - the specific situations the client's requirements name, and the ones found
   in real calls.
@@ -287,8 +297,8 @@ Assert each expected field's value.
 2. Re-run it two or three times first. If it passes on some runs, it is
    variation: widen the assertion to accept valid answers, not the prompt.
 3. Edit the prompt surgically, in the section responsible.
-4. Re-run the test two or three times, then **the whole suite**: an edit to one
-   state can change another, and a greeting edit changes every conversation.
+4. Re-run the test two or three times, then **the whole suite**: an edit to one route
+   can change another, and a greeting edit changes every conversation.
 5. When it is green, draft and publish the revision (keeping its tools —
    `references/agents-and-teams.md`), re-export `agent.json` and `tools.json`,
    and run the suite once more against what is now live.
