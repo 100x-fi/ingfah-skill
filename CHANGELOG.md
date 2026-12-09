@@ -4,16 +4,17 @@ All notable changes to this skill are recorded here. Versions follow
 [Semantic Versioning](https://semver.org/); the version is also sent in the
 request `User-Agent` as `ingfah-skill/<version>`.
 
-## [Unreleased]
-
-### Added
-
-- Allowlist `POST /client/{client_slug}/documents` (`knowledge_base:upload`).
+## [1.12.0] — 2026-12-09
 
 ### Changed
 
-- Regenerated `references/user-guide/**` from `ingfah-public-docs` `ef56b47`
-  (install guide now points at the v1.11.0 zip and release notes).
+- Require lean agent authoring with a short routing prompt, fixed lines, and
+  bound tools and tasks. Update the sample and automated test harness to cover
+  tool order, fixed speech, terminal behavior, required tool choice, and
+  one-trip direct answers.
+- Allowlist `POST /client/{client_slug}/documents` (`knowledge_base:upload`).
+
+## [Unreleased]
 
 ## [1.11.0] — 2026-11-23
 
@@ -339,6 +340,7 @@ First versioned release.
   moved from `SKILL.md` into `references/`, so less loads on every use.
 - Install and update through the `skills` CLI; MIT license.
 
+[1.12.0]: https://github.com/100x-fi/ingfah-skill/releases/tag/v1.12.0
 [1.11.0]: https://github.com/100x-fi/ingfah-skill/releases/tag/v1.11.0
 [1.10.0]: https://github.com/100x-fi/ingfah-skill/releases/tag/v1.10.0
 [1.9.2]: https://github.com/100x-fi/ingfah-skill/releases/tag/v1.9.2
