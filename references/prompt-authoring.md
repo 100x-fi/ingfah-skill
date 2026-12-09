@@ -10,6 +10,9 @@ Use this workflow for every new agent and every agent design or redesign. The re
 
 ## Put each behavior in the component that owns it
 
+See [Configure tasks and fixed lines](voice-task-configuration.md) for the
+implementation names and parameter examples.
+
 | Need | Component |
 |---|---|
 | Exact consent notice, approved readback, safety wording, or closing | Fixed-line tool. Give each line one intent and stable key. Use the tool for speech and configure whether it listens or ends the call. |

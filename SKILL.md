@@ -200,6 +200,10 @@ exists for it, correct yourself plainly.
 
 ### Before building a new agent
 
+For voice task configuration and examples for `agent_task`, `form_task`,
+`verify_task`, `script_task`, and `fixed_line`, read
+`references/voice-task-configuration.md`.
+
 Read `references/prompt-authoring.md`. Produce a short identity and task prompt,
 a separate greeting, and bound tools and tasks for exact speech, collection,
 validation and actions. Send `ai_instruction_flow: []` for new agents and

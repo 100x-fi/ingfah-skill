@@ -4,6 +4,15 @@ All notable changes to this skill are recorded here. Versions follow
 [Semantic Versioning](https://semver.org/); the version is also sent in the
 request `User-Agent` as `ingfah-skill/<version>`.
 
+## [Unreleased]
+
+## [1.12.1] — 2026-12-09
+
+### Added
+
+- Configuration examples for Goal, Form, Verify, Script, and Fixed Line,
+  including provisioning, draft bindings, and handling task results.
+
 ## [1.12.0] — 2026-12-09
 
 ### Changed
@@ -13,8 +22,6 @@ request `User-Agent` as `ingfah-skill/<version>`.
   tool order, fixed speech, terminal behavior, required tool choice, and
   one-trip direct answers.
 - Allowlist `POST /client/{client_slug}/documents` (`knowledge_base:upload`).
-
-## [Unreleased]
 
 ## [1.11.0] — 2026-11-23
 
@@ -340,6 +347,7 @@ First versioned release.
   moved from `SKILL.md` into `references/`, so less loads on every use.
 - Install and update through the `skills` CLI; MIT license.
 
+[1.12.1]: https://github.com/100x-fi/ingfah-skill/releases/tag/v1.12.1
 [1.12.0]: https://github.com/100x-fi/ingfah-skill/releases/tag/v1.12.0
 [1.11.0]: https://github.com/100x-fi/ingfah-skill/releases/tag/v1.11.0
 [1.10.0]: https://github.com/100x-fi/ingfah-skill/releases/tag/v1.10.0

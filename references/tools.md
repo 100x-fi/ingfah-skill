@@ -29,6 +29,9 @@ cannot call it, and it may say the tool's name out loud instead.
 
 ## Provisioning tools for a lean agent
 
+See [Configure tasks and fixed lines](voice-task-configuration.md) for tool
+selection, parameter examples, and provisioning guidance.
+
 Use the [authoring workflow](prompt-authoring.md) to decide which behavior
 belongs in a fixed line, a task or a data/action tool. Check
 `GET /client/phone-tools/catalog` for the supported voice implementations and
