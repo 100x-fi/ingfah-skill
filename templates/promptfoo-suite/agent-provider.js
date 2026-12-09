@@ -2,7 +2,7 @@
 //
 // It reads agent.json (GET /client/agents/{slug}, saved with --output) and
 // tools.json (built by build-tools.js), composes a system prompt in the same
-// order the platform uses (Identity, Task, Conversation States, then the
+// order the platform uses (Identity, Task, then the
 // call's data at the end), speaks the greeting as the first assistant turn,
 // and then runs each user turn against the model live.
 //
@@ -49,10 +49,6 @@ function thaiNow(date = new Date()) {
   return `${en.replace(/^(\w+) /, '$1, ')} (${th}) เวลา ${hm}`;
 }
 
-function stripPositions(flow) {
-  return (flow || []).map(({ position, ...state }) => state);
-}
-
 function composeSystemPrompt(agent, vars) {
   const now = vars.now || thaiNow();
   const hour = Number((now.match(/เวลา\s+(\d{1,2})/) || [])[1] || new Date().getHours());
@@ -64,19 +60,21 @@ function composeSystemPrompt(agent, vars) {
     now,
     hour,
   };
-  const flow = stripPositions(agent.ai_instruction_flow);
+  if (agent.ai_instruction_flow?.length) throw new Error("Use a lean revision with ai_instruction_flow: []");
   const contextLines = Object.entries(customerContext).map(([k, v]) => `- ${k}: ${v}`).join('\n');
   return [
     `# Identity\n\n${render(agent.ai_instruction_identity, ctx)}`,
     `# Task\n\n${render(agent.ai_instruction_task, ctx)}`,
-    flow.length ? `# Conversation States\n\n${render(JSON.stringify(flow, null, 2), ctx)}` : '',
     `# ข้อมูลของการคุยครั้งนี้\n\nวันเวลาขณะสนทนา: ${now}\n\nข้อมูลลูกค้า:\n${contextLines || '-'}`,
   ].filter(Boolean).join('\n\n');
 }
 
-async function chat({ apiBaseUrl, apiKey, model, messages, tools, temperature, maxTokens }) {
+async function chat({ apiBaseUrl, apiKey, model, messages, tools, toolChoice, temperature, maxTokens }) {
   const body = { model, messages, temperature, max_tokens: maxTokens };
-  if (tools && tools.length) body.tools = tools;
+  if (tools && tools.length) {
+    body.tools = tools;
+    body.tool_choice = toolChoice;
+  }
   let lastError;
   for (let attempt = 0; attempt < 3; attempt++) {
     try {
@@ -123,10 +121,16 @@ class AgentProvider {
     const tools = fs.existsSync(path.resolve(__dirname, cfg.toolsFile || 'tools.json'))
       ? loadJson(cfg.toolsFile || 'tools.json')
       : [];
+    const required = cfg.toolChoiceRequired === true;
+    const oneTrip = cfg.answerDirectlyOneTrip === true;
+    if (required && !tools.length) return { error: 'Required tool choice needs callable tool schemas' };
+    if (oneTrip && (!required || !tools.some(t => t.function.name === 'answer_directly'))) {
+      return { error: 'One-trip answers need required tool choice and an answer_directly schema' };
+    }
     const tokenUsage = { prompt: 0, completion: 0, total: 0, numRequests: 0 };
     let cost = 0;
-    const call = async (messages) => {
-      const { message, usage } = await chatOnce(messages);
+    const call = async (messages, toolChoice) => {
+      const { message, usage } = await chatOnce(messages, toolChoice);
       tokenUsage.prompt += usage.prompt_tokens || 0;
       tokenUsage.completion += usage.completion_tokens || 0;
       tokenUsage.total += usage.total_tokens || 0;
@@ -134,12 +138,13 @@ class AgentProvider {
       cost += usage.cost || 0; // OpenRouter reports the dollar cost per request
       return message;
     };
-    const chatOnce = (messages) => chat({
+    const chatOnce = (messages, toolChoice) => chat({
       apiBaseUrl: cfg.apiBaseUrl || 'https://openrouter.ai/api/v1',
       apiKey,
       model: cfg.model,
       messages,
-      tools,
+      tools: oneTrip && toolChoice === 'auto' ? tools.filter(t => t.function.name !== 'answer_directly') : tools,
+      toolChoice,
       temperature: cfg.temperature ?? 0.5,
       maxTokens: cfg.max_tokens ?? 768,
     });
@@ -151,7 +156,9 @@ class AgentProvider {
 
     const mocks = JSON.parse(vars.toolMocksJson || '{}');
     const turns = [];
+    let ended = false;
     for (const turn of JSON.parse(vars.turnsJson || '[]')) {
+      if (ended) break;
       if (turn.user !== undefined) messages.push({ role: 'user', content: turn.user });
       if (Array.isArray(turn.script)) {
         messages.push(...turn.script);
@@ -163,21 +170,43 @@ class AgentProvider {
 
       let spoken = '';
       const toolCalls = [];
-      // A tool call with a mocked result is answered and the model is called
-      // again to speak it; at most 3 rounds per turn.
+      const before = tokenUsage.numRequests;
       for (let round = 0; round < 3; round++) {
-        const msg = await call(messages);
+        const msg = await call(messages, required && round === 0 ? 'required' : 'auto');
         const calls = parseToolCalls(msg.tool_calls);
+        if (required && round === 0 && !calls.length) return { error: 'Model skipped required tool choice' };
+        if (required && round === 0 && msg.content?.trim()) return { error: 'Model spoke before executing a required tool' };
         spoken += (spoken && msg.content ? ' ' : '') + (msg.content || '');
-        toolCalls.push(...calls.map(({ name, arguments: a }) => ({ name, arguments: a })));
-        messages.push({ role: 'assistant', content: msg.content || '', ...(msg.tool_calls ? { tool_calls: msg.tool_calls } : {}) });
-        const mocked = calls.filter((c) => mocks[c.name] !== undefined);
-        if (!mocked.length) break;
-        for (const c of mocked) {
-          messages.push({ role: 'tool', tool_call_id: c.id, content: JSON.stringify(mocks[c.name]) });
+        toolCalls.push(...calls.map(({ name, arguments: args }) => ({ name, arguments: args })));
+        messages.push({ role: 'assistant', content: msg.content || '', ...(calls.length ? { tool_calls: msg.tool_calls } : {}) });
+        let stop = false;
+        let unmocked = false;
+        for (const c of calls) {
+          const effect = (turn.toolEffects || []).find(e => e.tool === c.name &&
+            Object.entries(e.arguments || {}).every(([key, value]) => c.arguments[key] === value));
+          const direct = oneTrip && c.name === 'answer_directly';
+          if (direct && (calls.length !== 1 || typeof c.arguments.reply !== 'string' || !c.arguments.reply.trim())) {
+            return { error: 'One-trip answer requires one call with a nonempty reply' };
+          }
+          const reply = direct ? c.arguments.reply : render(effect?.spoken, baseCtx);
+          if (reply) spoken += (spoken ? ' ' : '') + reply;
+          const result = effect?.result ?? mocks[c.name];
+          if (effect || direct || result !== undefined) {
+            messages.push({ role: 'tool', tool_call_id: c.id, content: JSON.stringify(result ?? { status: 'ok' }) });
+          } else {
+            unmocked = true;
+          }
+          ended ||= effect?.endConversation === true;
+          stop ||= direct || effect?.endTurn === true || ended;
         }
+        if (calls.length && unmocked && (stop || calls.length > 1)) return { error: 'Mixed or unmocked tool calls' };
+        if (unmocked) {
+          messages.push({ role: 'tool', tool_call_id: calls[0].id, content: '{"status":"unmocked"}' });
+        }
+        if (stop && spoken) messages.push({ role: 'assistant', content: spoken });
+        if (stop || unmocked || !calls.length) break;
       }
-      turns.push({ user: turn.user ?? '', assistant: spoken, toolCalls });
+      turns.push({ user: turn.user ?? '', assistant: spoken, toolCalls, modelRequests: tokenUsage.numRequests - before, ended });
     }
     return { output: JSON.stringify({ greeting, turns }), tokenUsage, ...(cost ? { cost } : {}) };
   }

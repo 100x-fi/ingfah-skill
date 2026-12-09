@@ -2,11 +2,75 @@
   {
     "type": "function",
     "function": {
-      "name": "transfer_to_human_agent",
-      "description": "โอนสายให้เจ้าหน้าที่ที่เป็นคนจริง เรียกเมื่อลูกค้าขอคุยกับพนักงาน เรียกอย่างเดียวโดยไม่พูดอะไร ระบบจะบอกลูกค้าให้รอสายเอง",
+      "name": "say_line",
+      "description": "Speak an approved line after checking availability or when the customer declines. The tool owns all scripted speech.",
       "parameters": {
         "type": "object",
-        "properties": {}
+        "properties": {
+          "line": {
+            "type": "string",
+            "enum": [
+              "request_received",
+              "slot_unavailable",
+              "busy_close"
+            ]
+          }
+        },
+        "required": [
+          "line"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "collect_visit",
+      "description": "Ask for the preferred visit date and return it, or stop if the caller declines.",
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "check_visit",
+      "description": "Check availability for the date returned by collect_visit.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "date"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "answer_directly",
+      "description": "Speak one brief unscripted reply when no other tool is needed.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "reply": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "reply"
+        ],
+        "additionalProperties": false
       }
     }
   }

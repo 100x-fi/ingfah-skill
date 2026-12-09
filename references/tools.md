@@ -27,6 +27,23 @@ cannot call it, and it may say the tool's name out loud instead.
   `include_global`, `sort_by`, and `sort_direction`. Repeat a parameter to pass
   several values.
 
+## Provisioning tools for a lean agent
+
+Use the [authoring workflow](prompt-authoring.md) to decide which behavior
+belongs in a fixed line, a task or a data/action tool. Check
+`GET /client/phone-tools/catalog` for the supported voice implementations and
+parameters before building a request. Read the actual tool and account
+capabilities. Use `POST /client/phone-tools` only for implementations the
+client can create. For text agents, verify equivalent text-compatible
+capabilities through the text tool listing. Use the platform's exact
+callable name in the routing prompt.
+
+For a fixed-line tool, document each line key, text, permitted dynamic input,
+and its listen or terminal behavior. For a task define its goal, fields or
+segments, completion and interruption behavior, and the result consumed by
+the main agent. Match the request to the catalog. Carry the resulting tool ids
+into the revision and test with actual bindings before publishing.
+
 ## Built-in tools worth offering
 
 Before writing a custom tool, check whether a built-in one already does it.

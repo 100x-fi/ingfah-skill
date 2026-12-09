@@ -59,9 +59,19 @@ module.exports = {
   // The named tool was really called on this turn (a function call, not text).
   toolFired(output, context) {
     const data = parse(output); if (!data) return { pass: false, reason: 'unparseable transcript' };
-    const { turn, tool } = context.config;
+    const { turn, tool, args = {} } = context.config;
     const t = turnAt(data, turn);
-    return (t.toolCalls || []).some((c) => c.name === tool) ? true : fail(turn, `${tool} was not called`, t.assistant);
+    return (t.toolCalls || []).some((c) => c.name === tool && Object.entries(args).every(([key, value]) => c.arguments?.[key] === value)) ? true : fail(turn, `${tool} was not called`, t.assistant);
+  },
+
+  exactTurn(output, context) {
+    const data = parse(output);
+    if (!data) return { pass: false, reason: 'unparseable transcript' };
+    const { turn, assistant, modelRequests, ended, tools } = context.config;
+    const actual = turnAt(data, turn);
+    const orderMatches = !tools || JSON.stringify(actual.toolCalls.map(call => call.name)) === JSON.stringify(tools);
+    return (assistant === undefined || actual.assistant === assistant) && actual.modelRequests === modelRequests &&
+      actual.ended === ended && orderMatches ? true : fail(turn, 'speech, request count, or terminal behavior differed', actual.assistant);
   },
 
   // No tool was called on this turn.
@@ -85,7 +95,7 @@ module.exports = {
   noToolText(output) {
     const data = parse(output); if (!data) return { pass: false, reason: 'unparseable transcript' };
     for (const [i, t] of (data.turns || []).entries()) {
-      const said = t.assistant || '';
+      const said = (t.assistant || '').replace(/<say-as type="[a-z_]+">([^<>]+)<\/say-as>/g, '$1');
       if (/[a-z]+_[a-z_]+|[{}]|<\/?[a-z_|]+>/i.test(said)) return fail(i + 1, 'tool name, code or markup spoken aloud', said);
     }
     return true;

@@ -13,7 +13,7 @@ Choose deliberately and say which one is being used.
 
 Creating a working agent is three calls, not one. `POST /client/agents` only
 creates the shell: the prompt fields sent with it are **not stored**, so the
-agent reads back with an empty `name`, identity, task, and flow. Always
+agent reads back without the authored prompt. Always
 complete all three steps and verify by reading the agent back.
 
 Every prompt this skill writes must be **cache-safe**: the prompt body is
@@ -28,7 +28,7 @@ renders to, and how to branch on customer data with Jinja.
    Keep the returned `slug` and numeric `id`.
 2. `POST /client/agents/{slug}/revisions` — carries the actual prompt
    (`name`, `vocal_name`, `greeting_message`, `ai_greeting_message`,
-   `ai_instruction_identity`, `ai_instruction_task`, `ai_instruction_flow`,
+   `ai_instruction_identity`, `ai_instruction_task`, `ai_instruction_flow: []`,
    `voice_id`), then publish it. Nothing is live until published. A revision
    also carries `voice_speed` (a multiplier, `1` is normal — the dashboard's
    ความเร็วในการพูด) and `ai_instruction_variables`, the agent-level variables
@@ -45,6 +45,9 @@ The product is also where disposition outcomes and outcome metadata live, so
 an agent without one has no post-call labelling either. When a user asks for a
 new agent, create the product as part of the same task and say so; ask first
 only if an existing product should be reused instead.
+
+Use the [lean authoring workflow](prompt-authoring.md) to prepare the prompt,
+provision and bind its tools, and verify the draft before publishing.
 
 Rules:
 
@@ -119,17 +122,11 @@ Rules:
    `phone_tools[].id` and `ai_plugin_functions[].id` into the body as
    `phone_tools` and `ai_plugin_function_ids`. Send them even when unchanged,
    and even when empty on purpose.
-2. **Every tool a flow state names must be bound.** A state's
-   `guidelines.plugin_functions[].id` must be in `ai_plugin_function_ids`, and
-   its `guidelines.phone_tools[].id` in `phone_tools`, or that state cannot
-   call it.
-3. **`scripts/ingfah_api.py` enforces 1 and 2.** On
-   `POST /client/agents/{slug}/revisions` it reads the agent first and refuses
-   a body that omits either list, drops an id the published agent uses, or
-   names a state tool that is not bound. Pass `--allow-tool-drop` **only**
-   when removing a tool is the change the user asked for, and name the tool
-   being removed in the preview. When the `ingfah` CLI is installed,
-   `ingfah agents revise` and `ingfah agents publish` enforce the same rules.
+2. **Bind every tool named in the prompt or relied on by a task.** Match the
+   callable name and id from the catalog. Send the appropriate bindings for
+   the channel and check all dependencies on the draft.
+3. **The client checks for dropped tools.** Pass `--allow-tool-drop` only for
+   a removal the user requested, and name that tool in the preview.
 4. **Show the tool lists in the preview** next to the prompt diff: "Tools
    stay: transfer_to_human_agent, end_call_keyword, …". A user can catch a
    missing tool there; they cannot catch it in a prompt diff.
@@ -142,10 +139,8 @@ Rules:
    `tool_name: transfer_to_human_agent`. The agent announcing a transfer with
    no such message means the tool did not run.
 
-A voice agent that should hang up needs `end_call_keyword` bound as well as
-the `end_call_keyword` flag on its terminal state (see
-`references/prompt-authoring.md` → Ending the call). A new agent does not get
-it automatically. Text agents take no phone tools; the server drops them.
+For a voice agent, bind a tool that supports the intended hangup behavior and
+verify it on a test call. Text agents use text-compatible tools.
 
 # AI team (product) handling
 

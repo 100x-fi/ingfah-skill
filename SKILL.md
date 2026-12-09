@@ -1,6 +1,6 @@
 ---
 name: ingfah
-description: "Answer questions about Ingfah (อิงฟ้า) from its bundled user guide (คู่มือ), recommend practical setups and improvements for business goals, plan pilots, write FAQ files for its knowledge base (คลังความรู้), and work with the Ingfah client platform through client API-key authenticated APIs. Use when the user asks anything about Ingfah — services, how to do something in the dashboard, telephony, onboarding, settings, billing, release notes — wants an FAQ or knowledge document for an AI Agent, asks to inspect or manage products, AI agents, chat sessions, tools, customer templates, outbound batches, or analytics, or reports something wrong in what they see (a bad call summary or title, wrong outcome labels, an agent saying the wrong thing, missed calls) and wants it fixed, including in the dashboard's English or Thai words: AI Agent Team / ทีม AI Agent, batch / Batch โทรออก, calls / สายทั้งหมด, chats / แชท, templates / เทมเพลตข้อมูลลูกค้า, tools / Tool, knowledge / คลังความรู้, post-call results / ผลลัพธ์หลังวางสาย. Do not use backoffice APIs or JWT-only client APIs."
+description: "Design and test lean Ingfah (อิงฟ้า) AI Agents with short prompts, fixed lines, tools, and tasks. Answer product and dashboard questions from the bundled guide, recommend setups and pilots, and author knowledge-base FAQs. Use the client API to inspect or manage AI Agents and teams, tools, calls and chats, automations, post-call results, outbound batches, customer templates, or analytics. Use for troubleshooting agent replies, missing calls, bad summaries, and incorrect outcomes. Use client API-key routes only."
 ---
 
 # Ingfah
@@ -28,7 +28,7 @@ is in `references/`; **read the matching file before working in that area**:
 | Recommend a setup, assess suitability, plan a pilot, or improve business results | `references/consulting.md`, then the matching technical reference and user-guide page |
 | Answer a question about Ingfah or how to use the dashboard | `references/user-guide/INDEX.md`, then the matching page |
 | Write, convert, or update an FAQ or knowledge file | `references/faq-authoring.md` |
-| Write or edit an agent's prompt | `references/prompt-authoring.md` — a prompt that bakes per-call data into its body is incorrect, not merely suboptimal. Its Jinja section lists engine traps that fail silently, and "Testing a change" has the go-live checklist |
+| Design an agent or write its prompt, tools, or tasks | `references/prompt-authoring.md` for the lean authoring workflow, then `references/tools.md` for tool provisioning |
 | Create or edit an agent, a revision, or an AI Agent Team | `references/agents-and-teams.md` — every revision must re-send the agent's tool ids, which the revision read does not return |
 | Design, build, or change a team of several agents that hand a call between them | `references/multi-agent-teams.md` — handoff tools are minted from the team's edges and named after the target agent's slug; each agent still binds its own tools |
 | Create, pause, resume, or cancel an outbound batch | `references/outbound-batches.md` |
@@ -199,6 +199,16 @@ exists for it, correct yourself plainly.
   endpoint.
 
 ### Before building a new agent
+
+Read `references/prompt-authoring.md`. Produce a short identity and task prompt,
+a separate greeting, and bound tools and tasks for exact speech, collection,
+validation and actions. Send `ai_instruction_flow: []` for new agents and
+redesigns. Verify the tool contracts and scenario coverage before drafting.
+Use this authoring workflow when the user asks how to design or build a new
+agent. Use the bundled dashboard guide for navigation and existing settings.
+For an offline design, deliver the prompt fields, tool definitions and
+bindings, and tests as a local package.
+
 
 Collect these first, and ask for whatever is missing rather than inventing it:
 

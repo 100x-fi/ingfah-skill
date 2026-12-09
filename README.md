@@ -54,7 +54,7 @@ will change, wait for a yes, send it, then read it back.
 | `references/consulting.md` | Choosing a setup, planning a pilot, and improving results with evidence |
 | `references/agents-and-teams.md` | Creating and editing agents, revisions, and AI Agent Teams |
 | `references/multi-agent-teams.md` | Designing, building, testing, and launching a team of agents that hand calls between them |
-| `references/prompt-authoring.md` | How to write an agent's identity, task, and conversation flow |
+| `references/prompt-authoring.md` | How to write an agent's lean prompt, tools, and tasks |
 | `references/outbound-batches.md` | Creating and controlling outbound batches, and customer templates |
 | `references/tools.md` | Phone tools and plugin functions |
 | `references/postprocessors.md` | Post-call results: summary, disposition, and outcome metadata |

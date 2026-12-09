@@ -25,12 +25,15 @@ const agent = read('agent.json');
 const boundPhone = new Set((agent.phone_tools || []).map((t) => t.id));
 const boundFns = new Set((agent.ai_plugin_functions || []).map((f) => f.id));
 const tools = [];
+const schemaFile = path.join(dir, 'reviewed-tool-schemas.json');
+const reviewed = fs.existsSync(schemaFile) ? read('reviewed-tool-schemas.json') : [];
+const schemaByName = new Map(reviewed.map(schema => [schema.function.name, schema]));
 
 if (fs.existsSync(path.join(dir, 'phone-tools.json'))) {
   for (const t of read('phone-tools.json')) {
     if (!boundPhone.has(t.id)) continue;
     if (t.params && Array.isArray(t.params.keywords)) continue; // phrase listener, not a callable function
-    tools.push({
+    tools.push(schemaByName.get(t.name) || {
       type: 'function',
       function: { name: t.name, description: t.description || '', parameters: { type: 'object', properties: {} } },
     });
@@ -48,7 +51,7 @@ if (fs.existsSync(fnDir)) {
       properties[p.name] = { type: p.type || 'string', description: p.description || '' };
       if (p.required) required.push(p.name);
     }
-    tools.push({
+    tools.push(schemaByName.get(fn.signature) || {
       type: 'function',
       function: {
         name: fn.signature,
@@ -59,6 +62,9 @@ if (fs.existsSync(fnDir)) {
   }
 }
 
+if (schemaByName.has('answer_directly') && !tools.some(t => t.function.name === 'answer_directly')) {
+  tools.push(schemaByName.get('answer_directly'));
+}
 const missing = [...boundFns].filter((id) => !fs.existsSync(path.join(fnDir, `${id}.json`)));
 if (missing.length) console.warn(`warning: plugin functions ${missing.join(', ')} are bound but not saved under plugin-functions/`);
 fs.writeFileSync(path.join(dir, 'tools.json'), JSON.stringify(tools, null, 2) + '\n');

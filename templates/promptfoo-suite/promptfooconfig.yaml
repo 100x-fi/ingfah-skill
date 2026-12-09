@@ -13,6 +13,8 @@ providers:
       apiKeyEnvar: OPENROUTER_API_KEY
       agentFile: agent.json
       toolsFile: tools.json
+      toolChoiceRequired: true
+      answerDirectlyOneTrip: true
       # Production-like sampling for the voice agent. Keep it, and repeat runs
       # (npm run test:repeat) rather than lowering it to hide variation.
       temperature: 0.5
